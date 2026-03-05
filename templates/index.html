@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VMware虚拟机监控面板</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .refresh-info {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+
+        .status-summary {
+            display: flex;
+            gap: 20px;
+        }
+
+        .status-badge {
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .badge-success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .badge-warning {
+            background: #ff9800;
+            color: white;
+        }
+
+        .badge-error {
+            background: #f44336;
+            color: white;
+        }
+
+        .vm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .vm-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .vm-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .vm-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .vm-name {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .power-state {
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .power-on {
+            background: #4caf50;
+            color: white;
+        }
+
+        .power-off {
+            background: #f44336;
+            color: white;
+        }
+
+        .power-suspended {
+            background: #ff9800;
+            color: white;
+        }
+
+        .vm-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .info-item {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .info-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-cpu {
+            background: linear-gradient(90deg, #4caf50, #8bc34a);
+        }
+
+        .progress-memory {
+            background: linear-gradient(90deg, #2196f3, #03a9f4);
+        }
+
+        .progress-high {
+            background: linear-gradient(90deg, #ff9800, #ff5722) !important;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .last-update {
+            color: #666;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🖥️ VMware虚拟机监控面板</h1>
+            <div class="refresh-info">
+                <span id="lastUpdate" class="last-update">加载中...</span>
+            </div>
+        </header>
+
+        <div class="controls">
+            <button class="refresh-btn" onclick="loadVMs()">🔄 刷新数据</button>
+            <div class="status-summary" id="statusSummary"></div>
+        </div>
+
+        <div id="vmContainer">
+            <div class="loading">
+                <div class="loading-spinner"></div>
+                <p>正在加载虚拟机信息...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let autoRefreshInterval;
+
+        function formatUptime(uptime) {
+            if (!uptime || uptime === 'N/A') return 'N/A';
+            return uptime;
+        }
+
+        function getPowerStateClass(state) {
+            switch(state) {
+                case 'poweredOn':
+                    return 'power-on';
+                case 'poweredOff':
+                    return 'power-off';
+                case 'suspended':
+                    return 'power-suspended';
+                default:
+                    return 'power-off';
+            }
+        }
+
+        function getPowerStateText(state) {
+            switch(state) {
+                case 'poweredOn':
+                    return '运行中';
+                case 'poweredOff':
+                    return '已关机';
+                case 'suspended':
+                    return '已暂停';
+                default:
+                    return '未知';
+            }
+        }
+
+        function getProgressClass(percent, type) {
+            if (percent > 80) return 'progress-high';
+            return type === 'cpu' ? 'progress-cpu' : 'progress-memory';
+        }
+
+        function renderVM(vm) {
+            return `
+                <div class="vm-card">
+                    <div class="vm-header">
+                        <div class="vm-name">${vm.name}</div>
+                        <div class="power-state ${getPowerStateClass(vm.power_state)}">
+                            ${getPowerStateText(vm.power_state)}
+                        </div>
+                    </div>
+                    <div class="vm-info">
+                        <div class="info-item">
+                            <div class="info-label">CPU使用率</div>
+                            <div class="info-value">${vm.cpu_usage_percent}%</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill ${getProgressClass(vm.cpu_usage_percent, 'cpu')}" 
+                                     style="width: ${vm.cpu_usage_percent}%"></div>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">内存使用率</div>
+                            <div class="info-value">${vm.memory_usage_percent}%</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill ${getProgressClass(vm.memory_usage_percent, 'memory')}" 
+                                     style="width: ${vm.memory_usage_percent}%"></div>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">CPU核心数</div>
+                            <div class="info-value">${vm.cpu_count} 核</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">内存容量</div>
+                            <div class="info-value">${(vm.memory_mb / 1024).toFixed(1)} GB</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">开机时间</div>
+                            <div class="info-value">${vm.boot_time || 'N/A'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">运行时长</div>
+                            <div class="info-value">${formatUptime(vm.uptime)}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">IP地址</div>
+                            <div class="info-value">${vm.ip_address}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">操作系统</div>
+                            <div class="info-value" style="font-size: 0.9em;">${vm.guest_os}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateStatusSummary(vms) {
+            const running = vms.filter(vm => vm.power_state === 'poweredOn').length;
+            const stopped = vms.filter(vm => vm.power_state === 'poweredOff').length;
+            const suspended = vms.filter(vm => vm.power_state === 'suspended').length;
+
+            document.getElementById('statusSummary').innerHTML = `
+                <div class="status-badge badge-success">运行中: ${running}</div>
+                <div class="status-badge badge-error">已关机: ${stopped}</div>
+                ${suspended > 0 ? `<div class="status-badge badge-warning">已暂停: ${suspended}</div>` : ''}
+            `;
+        }
+
+        async function loadVMs() {
+            const container = document.getElementById('vmContainer');
+            container.innerHTML = `
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    <p>正在加载虚拟机信息...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/api/vms');
+                const data = await response.json();
+
+                if (data.success) {
+                    if (data.vms.length === 0) {
+                        container.innerHTML = `
+                            <div class="loading">
+                                <p>未找到虚拟机</p>
+                            </div>
+                        `;
+                    } else {
+                        const vmGrid = document.createElement('div');
+                        vmGrid.className = 'vm-grid';
+                        vmGrid.innerHTML = data.vms.map(vm => renderVM(vm)).join('');
+                        container.innerHTML = '';
+                        container.appendChild(vmGrid);
+                        
+                        updateStatusSummary(data.vms);
+                    }
+                    
+                    document.getElementById('lastUpdate').textContent = 
+                        `最后更新: ${data.timestamp}`;
+                } else {
+                    container.innerHTML = `
+                        <div class="error">
+                            错误: ${data.error}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="error">
+                        无法连接到服务器: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // 页面加载时自动获取数据
+        window.addEventListener('load', () => {
+            loadVMs();
+            // 每30秒自动刷新
+            autoRefreshInterval = setInterval(loadVMs, 30000);
+        });
+    </script>
+</body>
+</html>
